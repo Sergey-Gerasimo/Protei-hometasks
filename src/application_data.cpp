@@ -1,0 +1,154 @@
+#include "application_data.h"
+#include "utils.h"
+#include <string>
+
+void ApplicationData::set_pseudo(std::string pseudo) {
+  if (pseudo.empty()) {
+    throw std::invalid_argument("Псевдоним не может быть пустым!");
+  }
+
+  this->_pseudo = pseudo;
+}
+
+std::string ApplicationData::get_pseudo() { return this->_pseudo; }
+
+void ApplicationData::set_type(VectorType type) {
+  _type = type;
+  switch (type) {
+  case CHAR:
+    _vector = CharArray{};
+    break;
+
+  case INT:
+    _vector = IntArray{};
+    break;
+
+  case FLOAT:
+    _vector = FloatArray{};
+    break;
+
+  default:
+    _vector = std::monostate{};
+    break;
+  }
+  this->_type = type;
+}
+
+VectorType ApplicationData::get_type() { return this->_type; }
+
+VectorType map_type(const std::string type) {
+  std::string upperType = to_upper(type);
+  auto it = TYPE_MAP.find(upperType);
+  if (it == TYPE_MAP.end()) {
+    throw std::invalid_argument("Неизвестный тип вектора: " + type);
+  }
+  return it->second;
+}
+
+ApplicationData::ApplicationData() {
+  this->set_pseudo("Unknown");
+  this->set_type(VectorType::UNDEFINED);
+}
+void ApplicationData::print_vector(std::ostream &os) {
+  std::visit(
+      [&os](const auto &v) {
+        using T = std::decay_t<decltype(v)>;
+        if constexpr (std::is_same_v<T, std::monostate>) {
+          os << "null";
+        } else {
+          os << "(";
+          for (size_t i = 0; i < v.size(); ++i) {
+            if (i > 0)
+              os << ", ";
+            if constexpr (std::is_same_v<typename T::value_type, char>) {
+              os << v[i];
+            } else {
+              os << v[i];
+            }
+          }
+          os << ")";
+        }
+      },
+      _vector);
+}
+
+std::ostream &operator<<(std::ostream &os, ApplicationData app_data) {
+  os << "Параметры приложения: \n"
+     << "\tПрведоним: " << app_data.get_pseudo() << "\n"
+     << "\tТип вектора: " << app_data.get_type() << "\n"
+     << "\tВектор: ";
+
+  app_data.print_vector(os);
+  os << "\n";
+  return os;
+}
+
+std::ostream &operator<<(std::ostream &os, VectorType type) {
+  switch (type) {
+  case VectorType::CHAR:
+    os << "char";
+    break;
+
+  case VectorType::FLOAT:
+    os << "float";
+    break;
+
+  case VectorType::INT:
+    os << "int";
+    break;
+
+  case VectorType::UNDEFINED:
+    os << "undefined";
+    break;
+
+  default:
+    os << "undefined";
+    break;
+  }
+  return os;
+};
+
+void ApplicationData::set_vector(char a, char b, char c, char d) {
+  if (_type != CHAR) {
+    throw std::logic_error(
+        "Невозможно установить char вектор: текущий тип не CHAR");
+  }
+  if (auto arr = std::get_if<CharArray>(&_vector)) {
+    (*arr)[0] = a;
+    (*arr)[1] = b;
+    (*arr)[2] = c;
+    (*arr)[3] = d;
+  } else {
+    throw std::logic_error("Внутренняя ошибка: variant не содержит CharArray");
+  }
+}
+
+void ApplicationData::set_vector(int a, int b, int c, int d) {
+  if (_type != INT) {
+    throw std::logic_error(
+        "Невозможно установить int вектор: текущий тип не INT");
+  }
+  if (auto arr = std::get_if<IntArray>(&_vector)) {
+    (*arr)[0] = a;
+    (*arr)[1] = b;
+    (*arr)[2] = c;
+    (*arr)[3] = d;
+  } else {
+    throw std::logic_error("Внутренняя ошибка: variant не содержит IntArray");
+  }
+}
+
+void ApplicationData::set_vector(float a, float b, float c, float d) {
+  if (_type != FLOAT) {
+    throw std::logic_error(
+        "Невозможно установить float вектор: текущий тип не FLOAT");
+  }
+  if (auto arr = std::get_if<FloatArray>(&_vector)) {
+    (*arr)[0] = a;
+    (*arr)[1] = b;
+    (*arr)[2] = c;
+    (*arr)[3] = d;
+  } else {
+    throw std::logic_error("Внутренняя ошибка: variant не содержит FloatArray");
+  }
+}
