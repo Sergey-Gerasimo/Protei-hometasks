@@ -2,7 +2,7 @@
 #include "utils.h"
 #include <string>
 
-void ApplicationData::set_pseudo(std::string pseudo) {
+void ApplicationData::set_pseudo(const std::string &pseudo) {
   if (pseudo.empty()) {
     throw std::invalid_argument("Псевдоним не может быть пустым!");
   }
@@ -10,7 +10,7 @@ void ApplicationData::set_pseudo(std::string pseudo) {
   this->_pseudo = pseudo;
 }
 
-std::string ApplicationData::get_pseudo() { return this->_pseudo; }
+std::string ApplicationData::get_pseudo() const { return this->_pseudo; }
 
 void ApplicationData::set_type(VectorType type) {
   _type = type;
@@ -34,9 +34,9 @@ void ApplicationData::set_type(VectorType type) {
   this->_type = type;
 }
 
-VectorType ApplicationData::get_type() { return this->_type; }
+VectorType ApplicationData::get_type() const { return this->_type; }
 
-VectorType map_type(const std::string type) {
+VectorType map_type(const std::string &type) {
   std::string upperType = to_upper(type);
   auto it = TYPE_MAP.find(upperType);
   if (it == TYPE_MAP.end()) {
@@ -60,11 +60,7 @@ void ApplicationData::print_vector(std::ostream &os) {
           for (size_t i = 0; i < v.size(); ++i) {
             if (i > 0)
               os << ", ";
-            if constexpr (std::is_same_v<typename T::value_type, char>) {
-              os << v[i];
-            } else {
-              os << v[i];
-            }
+            os << v[i];
           }
           os << ")";
         }

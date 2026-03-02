@@ -13,8 +13,31 @@ set(SOURCE_LIST
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-project(${PROJECT_NAME}, VERSION ${PROJECT_VERSION})
+option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
 
-add_executable(${TARGET} ${SOURCE_LIST})
+if(ENABLE_ASAN)
+    message(STATUS "AddressSanitizer is enabled")
+    add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address)
+endif()
 
-target_include_directories(${TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+project(${PROJECT_NAME} VERSION ${PROJECT_VERSION})
+enable_testing()
+
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(googletest)
+set(LIB_SOURCES ${SOURCE_LIST})
+list(REMOVE_ITEM LIB_SOURCES "src/main.cpp")
+
+add_library(app_lib STATIC ${LIB_SOURCES})
+target_include_directories(app_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+add_executable(${TARGET} src/main.cpp)
+target_link_libraries(${TARGET} PRIVATE app_lib)
+
+add_subdirectory(tests)

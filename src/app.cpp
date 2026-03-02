@@ -30,11 +30,11 @@ void Application::_exit() {
   std::cout << "Прощай, дорогой друг!\n";
 }
 
-void Application::_set_pseudo(std::string pseudo) {
+void Application::_set_pseudo(const std::string &pseudo) {
   this->_data.set_pseudo(pseudo);
 }
 
-void Application::_show() { std::cout << this->_data; }
+void Application::_show() const { std::cout << this->_data; }
 
 void Application::_set_type(VectorType type) { this->_data.set_type(type); }
 
@@ -57,7 +57,7 @@ void Application::_fill_vector(std::istringstream &args) {
   int _ia, _ib, _ic, _id;
 
   VectorType _current_vector_type = this->_data.get_type();
-  _current_vector_type = this->_data.get_type();
+
   switch (_current_vector_type) {
   case VectorType::CHAR:
     _scan_chars(_ca, _cb, _cc, _cd, args);
@@ -83,8 +83,7 @@ void Application::_fill_vector(std::istringstream &args) {
 void Application::_parce_command(std::string cmd, std::istringstream &args) {
 
   cmd = to_lower(cmd);
-  std::string _pseudo;
-  std::string _type;
+
   VectorType _current_vector_type = VectorType::UNDEFINED;
 
   uint32_t hash_command = hash_djb2(cmd.c_str());
@@ -104,6 +103,7 @@ void Application::_parce_command(std::string cmd, std::istringstream &args) {
 
   case HASH_SET_TYPE:
     try {
+      std::string _type;
       args >> _type;
       _current_vector_type = map_type(_type);
       this->_set_type(_current_vector_type);
@@ -120,6 +120,7 @@ void Application::_parce_command(std::string cmd, std::istringstream &args) {
 
   case HASH_SET_PSEUDO:
     try {
+      std::string _pseudo;
       args >> _pseudo;
       this->_set_pseudo(_pseudo);
       std::cout << "Псевдоним " << this->_data.get_pseudo()

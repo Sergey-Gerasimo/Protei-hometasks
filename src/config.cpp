@@ -4,9 +4,8 @@
 #include <getopt.h>
 #include <regex>
 
-Config::Config(std::string address, int port, UserRole role, int index,
-               std::string lib) {
-
+Config::Config(const std::string &address, int port, UserRole role, int index,
+               const std::string &lib) {
   this->set_address(address);
   this->set_index(index);
   this->set_port(port);
@@ -14,38 +13,39 @@ Config::Config(std::string address, int port, UserRole role, int index,
   this->set_role(role);
 }
 
-void Config::set_address(std::string address) {
-  this->_is_valid_address(address);
+void Config::set_address(const std::string &address) {
+  _is_valid_address(address);
   this->_address = address;
 }
 
-std::string Config::get_address() { return this->_address; }
+std::string Config::get_address() const { return this->_address; }
 
 void Config::set_index(int index) {
-  this->_is_valid_index(index);
+  _is_valid_index(index);
   this->_index = index;
 }
 
-int Config::get_index() { return this->_index; }
+int Config::get_index() const { return this->_index; }
 
 void Config::set_port(int port) {
-  this->_is_valid_port(port);
+  _is_valid_port(port);
   this->_port = port;
 }
 
-int Config::get_port() { return this->_port; }
+int Config::get_port() const { return this->_port; }
 
 void Config::set_role(UserRole role) { this->_role = role; }
-UserRole Config::get_role() { return this->_role; }
 
-void Config::set_lib(std::string lib) {
-  this->_is_valid_lib(lib);
+UserRole Config::get_role() const { return this->_role; }
+
+void Config::set_lib(const std::string &lib) {
+  _is_valid_lib(lib);
   this->_lib = lib;
 }
 
-std::string Config::get_lib() { return this->_lib; }
+std::string Config::get_lib() const { return this->_lib; }
 
-bool Config::_is_valid_address(std::string address) {
+bool Config::_is_valid_address(const std::string &address) {
   if (address.empty()) {
     throw std::invalid_argument("Адрес не может быть пустым");
   }
@@ -57,6 +57,7 @@ bool Config::_is_valid_address(std::string address) {
   }
   return true;
 }
+
 bool Config::_is_valid_port(int port) {
   if (port < 1 || port > 65535) {
     throw std::invalid_argument(
@@ -65,6 +66,7 @@ bool Config::_is_valid_port(int port) {
   }
   return true;
 }
+
 bool Config::_is_valid_index(int index) {
   if (index < 0) {
     throw std::invalid_argument(
@@ -73,7 +75,8 @@ bool Config::_is_valid_index(int index) {
   }
   return true;
 }
-bool Config::_is_valid_lib(std::string lib) {
+
+bool Config::_is_valid_lib(const std::string &lib) {
   if (lib.empty()) {
     throw std::invalid_argument("Имя библиотеки не может быть пустым");
   }
@@ -86,7 +89,7 @@ UserRole map_role(const std::string &role) {
   if (it == ROLE_MAP.end()) {
     throw std::invalid_argument("Неизвестная роль: " + role);
   }
-  return it->second; // возвращаем значение (UserRole)
+  return it->second;
 }
 
 void usage(const char *progname) {
@@ -108,24 +111,19 @@ Config load_from_params(int argc, char **argv) {
     case 'a':
       conf.set_address(optarg);
       break;
-
     case 'p':
       conf.set_port(std::stoi(optarg));
       break;
-
     case 'r':
       conf.set_role(map_role(optarg));
       break;
-
     case 'i':
       conf.set_index(std::stoi(optarg));
       break;
-
     case 'L':
       conf.set_lib(optarg);
       break;
-
-    default: /* неизвестный флаг */
+    default:
       usage(argv[0]);
       std::string unknown = argv[optind - 1];
       throw std::invalid_argument("Неизвестный параметр: " + unknown);
@@ -134,12 +132,12 @@ Config load_from_params(int argc, char **argv) {
   return conf;
 }
 
-std::ostream &operator<<(std::ostream &os, Config conf) {
-  os << "Конифигурация: \n"
-     << "\tАдресс: " << conf.get_address() << "\n"
+std::ostream &operator<<(std::ostream &os, const Config &conf) {
+  os << "Конфигурация: \n"
+     << "\tАдрес: " << conf.get_address() << "\n"
      << "\tПорт: " << conf.get_port() << "\n"
      << "\tИндекс: " << conf.get_index() << "\n"
      << "\tРоль: " << conf.get_role() << "\n"
-     << "\tБиблитотека: " << conf.get_lib() << "\n";
+     << "\tБиблиотека: " << conf.get_lib() << "\n";
   return os;
 }
