@@ -3,31 +3,50 @@
 
 #include "application_data.h"
 #include "config.h"
+#include <functional>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+
+class Application;
+
+using CommandHandler = std::function<void(Application &, std::istringstream &)>;
 
 class Application {
-  // Класс приложения.
-  // Основная задача - конфигурация и запуск консолького приложения.
+public:
+  // Конструкторы
+  explicit Application(const Config &conf);
+  Application();
+  Application(const std::string &address, int port, UserRole role, int index,
+              const std::string &lib);
+  int run();
+  void main_loop();
+
+  void add_command(const std::string &name, CommandHandler handler,
+                   const std::string &description = "");
+
+  // Доступ к зарегистрированным командам (для help и отладки)
+  const std::unordered_map<std::string,
+                           std::pair<CommandHandler, std::string>> &
+  get_commands() const {
+    return _commands;
+  }
+
+  void stop() { _is_run = false; }
+  ApplicationData &data() { return _data; }
+  const ApplicationData &data() const { return _data; }
+  Config &config() { return _conf; }
+  const Config &config() const { return _conf; }
+
+  void fill_vector(std::istringstream &args);
+
 private:
   Config _conf;
   ApplicationData _data;
-
   bool _is_run = true;
-  void _parce_command(std::string cmd, std::istringstream &args);
-  static void _help();
-  void _exit();
-  void _show() const;
-  void _set_pseudo(const std::string &pseudo);
-  void _set_type(VectorType type);
-  void _fill_vector(std::istringstream &args);
 
-public:
-  int run();
-  void main_loop();
-  explicit Application(const Config &conf) : _conf(conf) {}
-  Application() : _conf(Config()) {};
-  Application(const std::string &address, int port, UserRole role, int index,
-              const std::string &lib)
-      : _conf(Config(address, port, role, index, lib)) {};
+  std::unordered_map<std::string, std::pair<CommandHandler, std::string>>
+      _commands;
 };
 
 #endif
