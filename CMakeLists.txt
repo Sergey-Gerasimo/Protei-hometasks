@@ -11,6 +11,7 @@ set(SOURCE_LIST
     src/application_data.cpp
     src/connection_test.cpp
     src/resource_test.cpp
+    src/server_client.cpp
 )
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)

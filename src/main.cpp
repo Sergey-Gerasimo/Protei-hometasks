@@ -1,16 +1,11 @@
 #include "app.h"
 #include "application_data.h"
 #include "config.h"
+#include "server_client.h"
 #include <array>
 #include <getopt.h>
 #include <iostream>
 #include <sstream>
-
-#include <arpa/inet.h>
-#include <cstring>
-#include <netinet/in.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 // Программа принимает следующие параметры при запуске:
 // - IP-адрес (указывается после фалага -a. Например -a 127.0.1.0)
@@ -19,7 +14,6 @@
 // - Индекс (указывается после флага -i. Например -i 0)
 // - Билиблиотека (указывается после флага -L. Например -L MyLib)
 
-// Обработчики команд
 void cmd_help(Application &app, std::istringstream & /*args*/) {
   std::cout << "Доступные команды:\n";
   for (const auto &[name, pair] : app.get_commands()) {
@@ -85,7 +79,6 @@ void cmd_hello(Application &app, std::istringstream & /*args*/) {
   std::cout << "Привет, " << app.data().get_pseudo() << "!\n";
 }
 
-// Новая команда: отправка вектора на сервер
 void cmd_send_to_server(Application &app, std::istringstream & /*args*/) {
   try {
     auto &data = app.data();
@@ -95,79 +88,25 @@ void cmd_send_to_server(Application &app, std::istringstream & /*args*/) {
     }
 
     const auto &conf = app.get_config();
-    std::string address = conf.get_address();
-    int port = conf.get_port();
-
-    int sock = socket(PF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (sock < 0) {
-      perror("socket creation failed");
-      return;
-    }
-
-    struct sockaddr_in serverAddr;
-    memset(&serverAddr, 0, sizeof(serverAddr));
-    serverAddr.sin_family = PF_INET;
-    serverAddr.sin_port = htons(port);
-
-    if (inet_pton(PF_INET, address.c_str(), &serverAddr.sin_addr) <= 0) {
-      perror("inet_pton failed");
-      close(sock);
-      return;
-    }
-
-    if (connect(sock, (struct sockaddr *)&serverAddr, sizeof(serverAddr)) < 0) {
-      perror("connect failed");
-      close(sock);
-      return;
-    }
-
-    std::cout << "Подключено к серверу " << address << ":" << port << std::endl;
+    ServerClient client(conf.get_address(), conf.get_port());
 
     auto sendArray = data.to_float_array();
-    int expectedBytes = sizeof(sendArray);
-    int totalSent = 0;
-    while (totalSent < expectedBytes) {
-      int sent = send(sock, (char *)sendArray.data() + totalSent,
-                      expectedBytes - totalSent, 0);
-      if (sent <= 0) {
-        perror("send error");
-        close(sock);
-        return;
-      }
-      totalSent += sent;
-    }
-
     std::cout << "Отправлен вектор: [";
     for (int i = 0; i < 4; ++i)
       std::cout << sendArray[i] << (i < 3 ? ", " : "");
     std::cout << "]" << std::endl;
 
-    std::array<float, 4> recvArray;
-    int totalReceived = 0;
-    while (totalReceived < expectedBytes) {
-      int received = recv(sock, (char *)recvArray.data() + totalReceived,
-                          expectedBytes - totalReceived, 0);
-      if (received <= 0) {
-        if (received == 0)
-          std::cout << "Соединение закрыто сервером\n";
-        else
-          perror("recv error");
-        close(sock);
-        return;
-      }
-      totalReceived += received;
-    }
+    auto recvArray = client.process(sendArray);
 
     std::cout << "Получен результат: [";
     for (int i = 0; i < 4; ++i)
       std::cout << recvArray[i] << (i < 3 ? ", " : "");
     std::cout << "]" << std::endl;
 
-    shutdown(sock, SHUT_RDWR);
-    close(sock);
-
+  } catch (const ServerClientError &e) {
+    std::cout << "Ошибка при работе с сервером: " << e.what() << std::endl;
   } catch (const std::exception &e) {
-    std::cout << "Ошибка при отправке на сервер: " << e.what() << std::endl;
+    std::cout << "Ошибка: " << e.what() << std::endl;
   }
 }
 
