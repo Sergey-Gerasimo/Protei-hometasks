@@ -1,8 +1,7 @@
 #include "application_data.h"
 #include "utils.h"
 #include <array>
-#include <climits> // для CHAR_MIN, CHAR_MAX
-#include <cmath>   // для std::round
+#include <cmath>
 #include <stdexcept>
 #include <string>
 
@@ -169,10 +168,10 @@ void ApplicationData::set_vector_from_float(const std::array<float, 4> &farr) {
     for (size_t i = 0; i < 4; ++i) {
       float val = farr[i];
       int ival = static_cast<int>(std::round(val));
-      if (ival < CHAR_MIN || ival > CHAR_MAX) {
-        throw std::out_of_range("Значение вне диапазона char: " +
-                                std::to_string(val));
-      }
+      if (ival < 0)
+        ival = 0;
+      if (ival > 255)
+        ival = 255;
       arr[i] = static_cast<char>(ival);
     }
     _vector = arr;
