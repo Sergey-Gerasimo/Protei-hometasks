@@ -1,6 +1,8 @@
 #include "application_data.h"
 #include "utils.h"
 #include <array>
+#include <climits> // для CHAR_MIN, CHAR_MAX
+#include <cmath>   // для std::round
 #include <stdexcept>
 #include <string>
 
@@ -142,7 +144,6 @@ void ApplicationData::set_vector(float a, float b, float c, float d) {
   }
 }
 
-// ---- Добавленный метод для преобразования в float массив ----
 std::array<float, 4> ApplicationData::to_float_array() const {
   if (_type == VectorType::UNDEFINED) {
     throw std::logic_error("Невозможно преобразовать undefined вектор в float");
@@ -159,4 +160,41 @@ std::array<float, 4> ApplicationData::to_float_array() const {
       },
       _vector);
   return result;
+}
+
+void ApplicationData::set_vector_from_float(const std::array<float, 4> &farr) {
+  switch (_type) {
+  case VectorType::CHAR: {
+    CharArray arr;
+    for (size_t i = 0; i < 4; ++i) {
+      float val = farr[i];
+      int ival = static_cast<int>(std::round(val));
+      if (ival < CHAR_MIN || ival > CHAR_MAX) {
+        throw std::out_of_range("Значение вне диапазона char: " +
+                                std::to_string(val));
+      }
+      arr[i] = static_cast<char>(ival);
+    }
+    _vector = arr;
+    break;
+  }
+  case VectorType::INT: {
+    IntArray arr;
+    for (size_t i = 0; i < 4; ++i) {
+      arr[i] = static_cast<int>(std::round(farr[i]));
+    }
+    _vector = arr;
+    break;
+  }
+  case VectorType::FLOAT: {
+    FloatArray arr;
+    for (size_t i = 0; i < 4; ++i) {
+      arr[i] = farr[i];
+    }
+    _vector = arr;
+    break;
+  }
+  default:
+    throw std::logic_error("Нельзя установить вектор для типа UNDEFINED");
+  }
 }

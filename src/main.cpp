@@ -7,13 +7,6 @@
 #include <iostream>
 #include <sstream>
 
-// Программа принимает следующие параметры при запуске:
-// - IP-адрес (указывается после фалага -a. Например -a 127.0.1.0)
-// - Порт (указывается после флага -p. Например -p 8000)
-// - Роль (указывается после флага -r. Например -r client)
-// - Индекс (указывается после флага -i. Например -i 0)
-// - Билиблиотека (указывается после флага -L. Например -L MyLib)
-
 void cmd_help(Application &app, std::istringstream & /*args*/) {
   std::cout << "Доступные команды:\n";
   for (const auto &[name, pair] : app.get_commands()) {
@@ -91,17 +84,22 @@ void cmd_send_to_server(Application &app, std::istringstream & /*args*/) {
     ServerClient client(conf.get_address(), conf.get_port());
 
     auto sendArray = data.to_float_array();
-    std::cout << "Отправлен вектор: [";
+    std::cout << "Отправлен вектор (float): [";
     for (int i = 0; i < 4; ++i)
       std::cout << sendArray[i] << (i < 3 ? ", " : "");
     std::cout << "]" << std::endl;
 
     auto recvArray = client.process(sendArray);
 
-    std::cout << "Получен результат: [";
+    std::cout << "Получен результат (float): [";
     for (int i = 0; i < 4; ++i)
       std::cout << recvArray[i] << (i < 3 ? ", " : "");
     std::cout << "]" << std::endl;
+
+    data.set_vector_from_float(recvArray);
+    std::cout << "Вектор обновлён (в исходном типе): ";
+    data.print_vector(std::cout);
+    std::cout << std::endl;
 
   } catch (const ServerClientError &e) {
     std::cout << "Ошибка при работе с сервером: " << e.what() << std::endl;

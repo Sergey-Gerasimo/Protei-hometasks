@@ -1,5 +1,6 @@
 #ifndef APPLICATION_DATA_H
 #define APPLICATION_DATA_H
+#pragma once
 
 #include <array>
 #include <cstddef>
@@ -27,10 +28,11 @@ public:
   void set_vector(int a, int b, int c, int d);
   void set_vector(float a, float b, float c, float d);
 
-  void print_vector(std::ostream &os);
-
-  // Преобразование текущего вектора в массив float (для отправки на сервер)
   std::array<float, 4> to_float_array() const;
+
+  void set_vector_from_float(const std::array<float, 4> &farr);
+
+  void print_vector(std::ostream &os);
 
 private:
   std::string _pseudo;
