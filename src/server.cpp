@@ -2,12 +2,18 @@
  * Сервер
  * Использование: ./server [port] [scalar] [log_file] [console_level]
  * [file_level]
+ *
+ * Обрабатывает сигналы SIGINT и SIGTERM для graceful shutdown.
+ * При получении сигнала завершает работу после текущего клиента.
  */
 
 #include "logger.h"
 #include <arpa/inet.h>
+#include <atomic>
 #include <cstdlib>
+#include <errno.h>
 #include <netinet/in.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +27,14 @@ const float DEFAULT_SCALAR = 2.5f;
 const std::string DEFAULT_LOG_FILE = "server.log";
 const std::string DEFAULT_CONSOLE_LEVEL = "info";
 const std::string DEFAULT_FILE_LEVEL = "debug";
+
+std::atomic<bool> running(true);
+
+void signal_handler(int signum) {
+  if (signum == SIGINT || signum == SIGTERM) {
+    running = false;
+  }
+}
 
 LogLevel parseLevel(const std::string &s) {
   std::string lower = s;
@@ -44,7 +58,6 @@ int main(int argc, char *argv[]) {
   std::string consoleLevelStr = DEFAULT_CONSOLE_LEVEL;
   std::string fileLevelStr = DEFAULT_FILE_LEVEL;
 
-  // Разбор аргументов
   if (argc > 1)
     port = static_cast<short>(atoi(argv[1]));
   if (argc > 2)
@@ -61,6 +74,17 @@ int main(int argc, char *argv[]) {
 
   Logger::init(consoleLevel, fileLevel, logFile);
 
+  struct sigaction sa;
+  sa.sa_handler = signal_handler;
+  sigemptyset(&sa.sa_mask);
+  sa.sa_flags = 0;
+  if (sigaction(SIGINT, &sa, nullptr) == -1) {
+    Logger::error("Не удалось установить обработчик SIGINT");
+  }
+  if (sigaction(SIGTERM, &sa, nullptr) == -1) {
+    Logger::error("Не удалось установить обработчик SIGTERM");
+  }
+
   Logger::info("Сервер запускается на порту " + std::to_string(port) +
                ", коэффициент умножения: " + std::to_string(scalar));
   Logger::debug("Уровень логирования: консоль=" + consoleLevelStr +
@@ -70,9 +94,14 @@ int main(int argc, char *argv[]) {
   if (-1 == serverSock) {
     Logger::error("Ошибка при создании сокета: " +
                   std::string(strerror(errno)));
-    exit(EXIT_FAILURE);
+    return EXIT_FAILURE;
   }
   Logger::debug("Сокет создан: " + std::to_string(serverSock));
+
+  int opt = 1;
+  if (setsockopt(serverSock, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) {
+    Logger::warn("Не удалось установить SO_REUSEADDR");
+  }
 
   struct sockaddr_in serverAddr;
   memset(&serverAddr, 0, sizeof(serverAddr));
@@ -84,30 +113,35 @@ int main(int argc, char *argv[]) {
       0) {
     Logger::error("Ошибка bind: " + std::string(strerror(errno)));
     close(serverSock);
-    exit(EXIT_FAILURE);
+    return EXIT_FAILURE;
   }
   Logger::debug("Bind успешен");
 
   if (listen(serverSock, 10) < 0) {
     Logger::error("Ошибка listen: " + std::string(strerror(errno)));
     close(serverSock);
-    exit(EXIT_FAILURE);
+    return EXIT_FAILURE;
   }
   Logger::info("Сервер слушает порт " + std::to_string(port));
 
-  while (true) {
-    Logger::info("Ожидание подключения...");
+  Logger::info("Ожидание подключений...");
+
+  while (running) {
     int clientSock = accept(serverSock, nullptr, nullptr);
     if (clientSock < 0) {
+      if (errno == EINTR) {
+        continue;
+      }
       Logger::error("Ошибка accept: " + std::string(strerror(errno)));
       continue;
     }
+
     Logger::info("Клиент подключился, сокет: " + std::to_string(clientSock));
 
     float recvVector[4];
     int expectedBytes = sizeof(recvVector);
     int totalReceived = 0;
-    while (totalReceived < expectedBytes) {
+    while (totalReceived < expectedBytes && running) {
       int received = recv(clientSock, (char *)recvVector + totalReceived,
                           expectedBytes - totalReceived, 0);
       if (received <= 0) {
@@ -120,7 +154,7 @@ int main(int argc, char *argv[]) {
       totalReceived += received;
     }
 
-    if (totalReceived == expectedBytes) {
+    if (totalReceived == expectedBytes && running) {
       std::string vecStr = "[";
       for (int i = 0; i < 4; ++i) {
         vecStr += std::to_string(recvVector[i]);
@@ -135,7 +169,7 @@ int main(int argc, char *argv[]) {
         resultVector[i] = recvVector[i] * scalar;
 
       int totalSent = 0;
-      while (totalSent < expectedBytes) {
+      while (totalSent < expectedBytes && running) {
         int sent = send(clientSock, (char *)resultVector + totalSent,
                         expectedBytes - totalSent, 0);
         if (sent <= 0) {
@@ -144,7 +178,7 @@ int main(int argc, char *argv[]) {
         }
         totalSent += sent;
       }
-      if (totalSent == expectedBytes) {
+      if (totalSent == expectedBytes && running) {
         std::string resStr = "[";
         for (int i = 0; i < 4; ++i) {
           resStr += std::to_string(resultVector[i]);
@@ -158,8 +192,14 @@ int main(int argc, char *argv[]) {
 
     close(clientSock);
     Logger::info("Соединение с клиентом закрыто");
+
+    if (running) {
+      Logger::info("Ожидание подключений...");
+    }
   }
 
-  close(serverSock); // не достигнется
+  Logger::info("Сервер завершает работу...");
+  close(serverSock);
+  Logger::shutdown();
   return 0;
 }
