@@ -8,7 +8,6 @@ void ConnectionTest::test() const {
     throw ConnectionError(
         "Invalid connection parameters: address empty or port out of range");
   }
-
   if (!try_connect()) {
     throw ConnectionError("Failed to connect to " + _address + ":" +
                           std::to_string(_port));

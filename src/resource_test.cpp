@@ -8,11 +8,9 @@ void ResourceTest::test() const {
   if (_resourceId.empty()) {
     throw ResourceError("Resource identifier is empty");
   }
-
   if (!checkResource()) {
     throw ResourceError("Resource is not available or invalid: " + _resourceId);
   }
-
   std::cout << "Resource test passed for: " << _resourceId << std::endl;
 }
 

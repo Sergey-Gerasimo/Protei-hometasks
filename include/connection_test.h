@@ -6,22 +6,17 @@
 
 class ConnectionError : public std::runtime_error {
 public:
-  explicit ConnectionError(const std::string &message)
-      : std::runtime_error(message) {}
+  using std::runtime_error::runtime_error;
 };
 
 class ConnectionTest {
 public:
-  ConnectionTest(const std::string &address = "127.0.0.1", int port = 8080);
+  ConnectionTest(const std::string &address, int port);
   void test() const;
-
-  std::string getAddress() const { return _address; }
-  int getPort() const { return _port; }
 
 private:
   std::string _address;
   int _port;
-
   bool try_connect() const;
 };
 

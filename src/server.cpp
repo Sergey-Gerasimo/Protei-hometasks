@@ -56,13 +56,11 @@ int main(int argc, char *argv[]) {
   }
   std::cout << "  server socket:\t" << sock << std::endl;
 
-  // Настройка адреса
   memset(&sockAddr, 0, sizeof(sockAddr));
   sockAddr.sin_family = PF_INET;
   sockAddr.sin_port = htons(port);
   sockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
 
-  // Привязка сокета
   int result = bind(sock, (struct sockaddr *)&sockAddr, sizeof(sockAddr));
   if (-1 == result) {
     perror("Ошибка: связывания");
@@ -71,7 +69,6 @@ int main(int argc, char *argv[]) {
   }
   std::cout << "  server bind:\t" << result << std::endl;
 
-  // Переход в режим ожидания подключений
   result = listen(sock, 10);
   if (-1 == result) {
     perror("Ошибка: прослушивания");
@@ -80,7 +77,6 @@ int main(int argc, char *argv[]) {
   }
   std::cout << "  server listen:\n" << result << std::endl;
 
-  // Принимаем одного клиента
   int client = accept(sock, nullptr, nullptr);
   if (client < 0) {
     perror("Ошибка: принятия");
@@ -89,7 +85,6 @@ int main(int argc, char *argv[]) {
   }
   std::cout << "  server accept:\tto " << client << std::endl;
 
-  // Принимаем вектор (4 числа float)
   float recvVector[4];
   int expectedBytes = sizeof(recvVector);
   int totalReceived = 0;
@@ -112,12 +107,10 @@ int main(int argc, char *argv[]) {
       std::cout << recvVector[i] << (i < 3 ? ", " : "");
     std::cout << "]" << std::endl;
 
-    // Применяем преобразование (умножение на заданный скаляр)
     float resultVector[4];
     for (int i = 0; i < 4; ++i)
       resultVector[i] = recvVector[i] * scalar;
 
-    // Отправляем результат
     int totalSent = 0;
     while (totalSent < expectedBytes) {
       int sent = send(client, (char *)resultVector + totalSent,
@@ -136,7 +129,6 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  // Завершение соединения
   shutdown(client, SHUT_RDWR);
   std::cout << "  server shutdown:\tto " << client << std::endl;
   close(client);

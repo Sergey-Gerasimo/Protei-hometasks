@@ -1,8 +1,10 @@
+#include "config.h"
 #include "users.h"
 #include "utils.h"
-#include <config.h>
 #include <getopt.h>
+#include <iostream>
 #include <regex>
+#include <stdexcept>
 
 Config::Config(const std::string &address, int port, UserRole role, int index,
                const std::string &lib) {
@@ -49,7 +51,6 @@ bool Config::_is_valid_address(const std::string &address) {
   if (address.empty()) {
     throw std::invalid_argument("Адрес не может быть пустым");
   }
-
   std::regex ipv4_pattern(
       R"(^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$)");
   if (!std::regex_match(address, ipv4_pattern)) {
@@ -104,7 +105,6 @@ void usage(const char *progname) {
 
 Config load_from_params(int argc, char **argv) {
   Config conf;
-
   int opt;
   while ((opt = getopt(argc, argv, "a:p:r:i:L:")) != -1) {
     switch (opt) {
