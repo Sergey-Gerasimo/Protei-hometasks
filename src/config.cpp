@@ -7,12 +7,13 @@
 #include <stdexcept>
 
 Config::Config(const std::string &address, int port, UserRole role, int index,
-               const std::string &lib) {
-  this->set_address(address);
-  this->set_index(index);
-  this->set_port(port);
-  this->set_lib(lib);
-  this->set_role(role);
+               const std::string &lib, const std::string &logFile) {
+  set_address(address);
+  set_index(index);
+  set_port(port);
+  set_lib(lib);
+  set_role(role);
+  set_log_file(logFile);
 }
 
 void Config::set_address(const std::string &address) {
@@ -46,6 +47,13 @@ void Config::set_lib(const std::string &lib) {
 }
 
 std::string Config::get_lib() const { return this->_lib; }
+
+void Config::set_log_file(const std::string &logFile) {
+  // Можно добавить проверку, если нужно
+  _log_file = logFile;
+}
+
+std::string Config::get_log_file() const { return _log_file; }
 
 bool Config::_is_valid_address(const std::string &address) {
   if (address.empty()) {
@@ -100,13 +108,14 @@ void usage(const char *progname) {
             << "  -p <порт>      Порт (по умолчанию 5555)\n"
             << "  -r <роль>      Роль: USER, ADMIN (по умолчанию USER)\n"
             << "  -i <индекс>    Индекс (по умолчанию 0)\n"
-            << "  -L <библиотека> Библиотека (по умолчанию mylib)\n";
+            << "  -L <библиотека> Библиотека (по умолчанию mylib)\n"
+            << "  -l <лог-файл>  Файл для логирования (необязательно)\n";
 }
 
 Config load_from_params(int argc, char **argv) {
   Config conf;
   int opt;
-  while ((opt = getopt(argc, argv, "a:p:r:i:L:")) != -1) {
+  while ((opt = getopt(argc, argv, "a:p:r:i:L:l:")) != -1) {
     switch (opt) {
     case 'a':
       conf.set_address(optarg);
@@ -123,6 +132,9 @@ Config load_from_params(int argc, char **argv) {
     case 'L':
       conf.set_lib(optarg);
       break;
+    case 'l':
+      conf.set_log_file(optarg);
+      break;
     default:
       usage(argv[0]);
       std::string unknown = argv[optind - 1];
@@ -138,6 +150,9 @@ std::ostream &operator<<(std::ostream &os, const Config &conf) {
      << "\tПорт: " << conf.get_port() << "\n"
      << "\tИндекс: " << conf.get_index() << "\n"
      << "\tРоль: " << conf.get_role() << "\n"
-     << "\tБиблиотека: " << conf.get_lib() << "\n";
+     << "\tБиблиотека: " << conf.get_lib() << "\n"
+     << "\tФайл лога: "
+     << (conf.get_log_file().empty() ? "<не задан>" : conf.get_log_file())
+     << "\n";
   return os;
 }

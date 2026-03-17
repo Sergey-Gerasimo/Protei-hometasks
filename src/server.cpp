@@ -1,51 +1,78 @@
 /*
- * Сервер ожидает подключения, принимает вектор из 4 чисел float,
- * умножает каждое на заданный скаляр и отправляет результат обратно.
- * Работает в цикле, обрабатывая множество клиентов.
+ * Сервер
+ * Использование: ./server [port] [scalar] [log_file] [console_level]
+ * [file_level]
  */
 
+#include "logger.h"
 #include <arpa/inet.h>
-#include <iostream>
+#include <cstdlib>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
 
 const short DEFAULT_PORT = 1100;
 const float DEFAULT_SCALAR = 2.5f;
+const std::string DEFAULT_LOG_FILE = "server.log";
+const std::string DEFAULT_CONSOLE_LEVEL = "info";
+const std::string DEFAULT_FILE_LEVEL = "debug";
+
+LogLevel parseLevel(const std::string &s) {
+  std::string lower = s;
+  for (char &c : lower)
+    c = tolower(c);
+  if (lower == "debug")
+    return LogLevel::DEBUG;
+  if (lower == "info")
+    return LogLevel::INFO;
+  if (lower == "warn" || lower == "warning")
+    return LogLevel::WARN;
+  if (lower == "error")
+    return LogLevel::ERROR;
+  return LogLevel::INFO; // по умолчанию
+}
 
 int main(int argc, char *argv[]) {
   short port = DEFAULT_PORT;
   float scalar = DEFAULT_SCALAR;
+  std::string logFile = DEFAULT_LOG_FILE;
+  std::string consoleLevelStr = DEFAULT_CONSOLE_LEVEL;
+  std::string fileLevelStr = DEFAULT_FILE_LEVEL;
 
-  if (argc > 1) {
+  // Разбор аргументов
+  if (argc > 1)
     port = static_cast<short>(atoi(argv[1]));
-    if (port <= 0) {
-      std::cerr << "Неверный порт, используется порт по умолчанию "
-                << DEFAULT_PORT << std::endl;
-      port = DEFAULT_PORT;
-    }
-  }
-  if (argc > 2) {
+  if (argc > 2)
     scalar = atof(argv[2]);
-    if (scalar == 0.0f && strcmp(argv[2], "0") != 0) {
-      std::cerr << "Неверный скаляр, используется значение по умолчанию "
-                << DEFAULT_SCALAR << std::endl;
-      scalar = DEFAULT_SCALAR;
-    }
-  }
+  if (argc > 3)
+    logFile = argv[3];
+  if (argc > 4)
+    consoleLevelStr = argv[4];
+  if (argc > 5)
+    fileLevelStr = argv[5];
 
-  std::cout << "\nСервер запущен на порту " << port
-            << ", коэффициент умножения: " << scalar << std::endl;
+  LogLevel consoleLevel = parseLevel(consoleLevelStr);
+  LogLevel fileLevel = parseLevel(fileLevelStr);
+
+  Logger::init(consoleLevel, fileLevel, logFile);
+
+  Logger::info("Сервер запускается на порту " + std::to_string(port) +
+               ", коэффициент умножения: " + std::to_string(scalar));
+  Logger::debug("Уровень логирования: консоль=" + consoleLevelStr +
+                ", файл=" + fileLevelStr);
 
   int serverSock = socket(PF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (-1 == serverSock) {
-    perror("socket");
+    Logger::error("Ошибка при создании сокета: " +
+                  std::string(strerror(errno)));
     exit(EXIT_FAILURE);
   }
+  Logger::debug("Сокет создан: " + std::to_string(serverSock));
 
   struct sockaddr_in serverAddr;
   memset(&serverAddr, 0, sizeof(serverAddr));
@@ -55,25 +82,27 @@ int main(int argc, char *argv[]) {
 
   if (bind(serverSock, (struct sockaddr *)&serverAddr, sizeof(serverAddr)) <
       0) {
-    perror("bind");
+    Logger::error("Ошибка bind: " + std::string(strerror(errno)));
     close(serverSock);
     exit(EXIT_FAILURE);
   }
+  Logger::debug("Bind успешен");
 
   if (listen(serverSock, 10) < 0) {
-    perror("listen");
+    Logger::error("Ошибка listen: " + std::string(strerror(errno)));
     close(serverSock);
     exit(EXIT_FAILURE);
   }
+  Logger::info("Сервер слушает порт " + std::to_string(port));
 
   while (true) {
-    std::cout << "\nОжидание подключения...\n";
+    Logger::info("Ожидание подключения...");
     int clientSock = accept(serverSock, nullptr, nullptr);
     if (clientSock < 0) {
-      perror("accept");
+      Logger::error("Ошибка accept: " + std::string(strerror(errno)));
       continue;
     }
-    std::cout << "Клиент подключился. Сокет: " << clientSock << std::endl;
+    Logger::info("Клиент подключился, сокет: " + std::to_string(clientSock));
 
     float recvVector[4];
     int expectedBytes = sizeof(recvVector);
@@ -83,19 +112,23 @@ int main(int argc, char *argv[]) {
                           expectedBytes - totalReceived, 0);
       if (received <= 0) {
         if (received == 0)
-          std::cout << "Клиент закрыл соединение.\n";
+          Logger::warn("Клиент закрыл соединение при получении данных");
         else
-          perror("recv");
+          Logger::error("Ошибка recv: " + std::string(strerror(errno)));
         break;
       }
       totalReceived += received;
     }
 
     if (totalReceived == expectedBytes) {
-      std::cout << "Получен вектор: [";
-      for (int i = 0; i < 4; ++i)
-        std::cout << recvVector[i] << (i < 3 ? ", " : "");
-      std::cout << "]" << std::endl;
+      std::string vecStr = "[";
+      for (int i = 0; i < 4; ++i) {
+        vecStr += std::to_string(recvVector[i]);
+        if (i < 3)
+          vecStr += ", ";
+      }
+      vecStr += "]";
+      Logger::info("Получен вектор: " + vecStr);
 
       float resultVector[4];
       for (int i = 0; i < 4; ++i)
@@ -106,23 +139,27 @@ int main(int argc, char *argv[]) {
         int sent = send(clientSock, (char *)resultVector + totalSent,
                         expectedBytes - totalSent, 0);
         if (sent <= 0) {
-          perror("send");
+          Logger::error("Ошибка send: " + std::string(strerror(errno)));
           break;
         }
         totalSent += sent;
       }
       if (totalSent == expectedBytes) {
-        std::cout << "Отправлен результат: [";
-        for (int i = 0; i < 4; ++i)
-          std::cout << resultVector[i] << (i < 3 ? ", " : "");
-        std::cout << "]" << std::endl;
+        std::string resStr = "[";
+        for (int i = 0; i < 4; ++i) {
+          resStr += std::to_string(resultVector[i]);
+          if (i < 3)
+            resStr += ", ";
+        }
+        resStr += "]";
+        Logger::info("Отправлен результат: " + resStr);
       }
     }
 
     close(clientSock);
-    std::cout << "Соединение с клиентом закрыто.\n";
+    Logger::info("Соединение с клиентом закрыто");
   }
 
-  close(serverSock); // никогда не достигнется, но для порядка
+  close(serverSock); // не достигнется
   return 0;
 }

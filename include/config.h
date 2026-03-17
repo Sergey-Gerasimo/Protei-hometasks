@@ -9,7 +9,7 @@ class Config {
 public:
   Config() = default;
   Config(const std::string &address, int port, UserRole role, int index,
-         const std::string &lib);
+         const std::string &lib, const std::string &logFile = "app.log");
 
   void set_address(const std::string &address);
   std::string get_address() const;
@@ -26,12 +26,16 @@ public:
   void set_lib(const std::string &lib);
   std::string get_lib() const;
 
+  void set_log_file(const std::string &logFile);
+  std::string get_log_file() const;
+
 private:
   std::string _address = "127.0.0.1";
   int _port = 5555;
   UserRole _role = UserRole::USER;
   int _index = 0;
   std::string _lib = "mylib";
+  std::string _log_file = "app.log";
 
   static bool _is_valid_address(const std::string &address);
   static bool _is_valid_port(int port);
