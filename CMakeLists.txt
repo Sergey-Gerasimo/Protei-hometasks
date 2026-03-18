@@ -46,5 +46,5 @@ target_link_libraries(${TARGET} PRIVATE app_lib)
 
 add_subdirectory(tests)
 
-add_executable(server src/server.cpp src/logger.cpp)
+add_executable(server src/server.cpp src/logger.cpp src/server_main.cpp)
 target_include_directories(server PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
