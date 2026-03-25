@@ -14,6 +14,29 @@ set(SOURCE_LIST
     src/server_client.cpp
     src/logger.cpp
     src/cmd_args.cpp
+    src/server_config.cpp
+    src/network_config.cpp
+)
+
+set(SERVER_SOURCE
+    src/server.cpp
+    src/logger.cpp
+    src/server_main.cpp
+    src/network_config.cpp
+    src/server_config.cpp
+    src/cmd_args.cpp
+    src/config.cpp
+    src/utils.cpp
+    src/app.cpp
+    src/config.cpp
+    src/utils.cpp
+    src/application_data.cpp
+    src/connection_test.cpp
+    src/resource_test.cpp
+    src/server_client.cpp
+    src/logger.cpp
+    src/cmd_args.cpp
+    src/server_config.cpp
     src/network_config.cpp
 )
 set(CMAKE_CXX_STANDARD 17)
@@ -48,5 +71,5 @@ target_link_libraries(${TARGET} PRIVATE app_lib)
 
 add_subdirectory(tests)
 
-add_executable(server src/server.cpp src/logger.cpp src/server_main.cpp)
+add_executable(server ${SERVER_SOURCE})
 target_include_directories(server PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

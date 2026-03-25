@@ -6,8 +6,7 @@ configure:
 	mkdir -p build
 	cd build && cmake ..
 
-build: configure
-	cd build && cmake --build .
+build: all
 
 run: build
 	./build/protey_task

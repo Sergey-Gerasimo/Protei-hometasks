@@ -4,6 +4,7 @@
 #include "config.h"
 #include "logger.h"
 #include "server_client.h"
+#include "utils.h"
 #include <array>
 #include <getopt.h>
 #include <iostream>
