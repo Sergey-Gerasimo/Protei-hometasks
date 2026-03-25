@@ -38,6 +38,7 @@ set(SERVER_SOURCE
     src/cmd_args.cpp
     src/server_config.cpp
     src/network_config.cpp
+    src/thread_pool.cpp
 )
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)

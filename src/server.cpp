@@ -11,7 +11,8 @@ Server *Server::instance_ = nullptr;
 
 Server::Server(int port, RequestHandler handler, LogLevel consoleLevel,
                LogLevel fileLevel, const std::string &logFile)
-    : port_(port), handler_(handler), serverSock_(-1), running_(false) {
+    : port_(port), handler_(handler), serverSock_(-1), running_(false),
+      pool_(std::make_unique<ThreadPool>(4)) {
   Logger::init(consoleLevel, fileLevel, logFile);
   instance_ = this;
 }
@@ -31,17 +32,14 @@ void Server::signalHandler(int signum) {
 void Server::shutdown() { running_ = false; }
 
 void Server::run() {
-  // Установка обработчиков сигналов
   struct sigaction sa;
   sa.sa_handler = signalHandler;
   sigemptyset(&sa.sa_mask);
   sa.sa_flags = 0;
-  if (sigaction(SIGINT, &sa, nullptr) == -1) {
+  if (sigaction(SIGINT, &sa, nullptr) == -1)
     Logger::error("Не удалось установить обработчик SIGINT");
-  }
-  if (sigaction(SIGTERM, &sa, nullptr) == -1) {
+  if (sigaction(SIGTERM, &sa, nullptr) == -1)
     Logger::error("Не удалось установить обработчик SIGTERM");
-  }
 
   Logger::info("Сервер запускается на порту " + std::to_string(port_));
 
@@ -85,78 +83,75 @@ void Server::run() {
   while (running_) {
     int clientSock = accept(serverSock_, nullptr, nullptr);
     if (clientSock < 0) {
-      if (errno == EINTR) {
-        // Сигнал прервал accept — просто продолжаем цикл (проверим running)
+      if (errno == EINTR)
         continue;
-      }
       Logger::error("Ошибка accept: " + std::string(strerror(errno)));
       continue;
     }
 
     Logger::info("Клиент подключился, сокет: " + std::to_string(clientSock));
 
-    float recvVector[4];
-    int expectedBytes = sizeof(recvVector);
-    int totalReceived = 0;
-    while (totalReceived < expectedBytes && running_) {
-      int received = recv(clientSock, (char *)recvVector + totalReceived,
-                          expectedBytes - totalReceived, 0);
-      if (received <= 0) {
-        if (received == 0)
-          Logger::warn("Клиент закрыл соединение при получении данных");
-        else
-          Logger::error("Ошибка recv: " + std::string(strerror(errno)));
-        break;
-      }
-      totalReceived += received;
-    }
+    pool_->enqueue([this, clientSock]() {
+      float recvVector[4];
+      const int expectedBytes = sizeof(recvVector);
+      int totalReceived = 0;
 
-    if (totalReceived == expectedBytes && running_) {
-      std::string vecStr = "[";
-      for (int i = 0; i < 4; ++i) {
-        vecStr += std::to_string(recvVector[i]);
-        if (i < 3)
-          vecStr += ", ";
-      }
-      vecStr += "]";
-      Logger::info("Получен вектор: " + vecStr);
-
-      // Преобразуем в std::array для передачи в обработчик
-      std::array<float, 4> input;
-      std::copy(recvVector, recvVector + 4, input.begin());
-      std::array<float, 4> output = handler_(input);
-
-      float resultVector[4];
-      std::copy(output.begin(), output.end(), resultVector);
-
-      int totalSent = 0;
-      while (totalSent < expectedBytes && running_) {
-        int sent = send(clientSock, (char *)resultVector + totalSent,
-                        expectedBytes - totalSent, 0);
-        if (sent <= 0) {
-          Logger::error("Ошибка send: " + std::string(strerror(errno)));
+      while (totalReceived < expectedBytes && running_) {
+        int received = recv(clientSock, (char *)recvVector + totalReceived,
+                            expectedBytes - totalReceived, 0);
+        if (received <= 0) {
+          if (received == 0)
+            Logger::warn("Клиент закрыл соединение при получении данных");
+          else
+            Logger::error("Ошибка recv: " + std::string(strerror(errno)));
           break;
         }
-        totalSent += sent;
+        totalReceived += received;
       }
-      if (totalSent == expectedBytes && running_) {
-        std::string resStr = "[";
+
+      if (totalReceived == expectedBytes && running_) {
+        std::string vecStr = "[";
         for (int i = 0; i < 4; ++i) {
-          resStr += std::to_string(resultVector[i]);
+          vecStr += std::to_string(recvVector[i]);
           if (i < 3)
-            resStr += ", ";
+            vecStr += ", ";
         }
-        resStr += "]";
-        Logger::info("Отправлен результат: " + resStr);
+        vecStr += "]";
+        Logger::info("Получен вектор: " + vecStr);
+
+        std::array<float, 4> input;
+        std::copy(recvVector, recvVector + 4, input.begin());
+        std::array<float, 4> output = handler_(input);
+
+        float resultVector[4];
+        std::copy(output.begin(), output.end(), resultVector);
+
+        int totalSent = 0;
+        while (totalSent < expectedBytes && running_) {
+          int sent = send(clientSock, (char *)resultVector + totalSent,
+                          expectedBytes - totalSent, 0);
+          if (sent <= 0) {
+            Logger::error("Ошибка send: " + std::string(strerror(errno)));
+            break;
+          }
+          totalSent += sent;
+        }
+
+        if (totalSent == expectedBytes && running_) {
+          std::string resStr = "[";
+          for (int i = 0; i < 4; ++i) {
+            resStr += std::to_string(resultVector[i]);
+            if (i < 3)
+              resStr += ", ";
+          }
+          resStr += "]";
+          Logger::info("Отправлен результат: " + resStr);
+        }
       }
-    }
 
-    close(clientSock);
-    Logger::info("Соединение с клиентом закрыто");
-
-    if (running_) {
-      Logger::info("Ожидание подключений...");
-    }
+      close(clientSock);
+      Logger::info("Соединение с клиентом закрыто");
+    });
   }
 
   Logger::info("Сервер завершает работу...");
