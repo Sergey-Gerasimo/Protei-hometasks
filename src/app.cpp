@@ -5,18 +5,18 @@
 #include <sstream>
 #include <stdexcept>
 
-static void _scan_floats(float &a, float &b, float &c, float &d,
-                         std::istringstream &args) {
-  args >> a >> b >> c >> d;
-}
-
-static void _scan_ints(int &a, int &b, int &c, int &d,
-                       std::istringstream &args) {
-  args >> a >> b >> c >> d;
-}
-
-static void _scan_chars(char &a, char &b, char &c, char &d,
+static void scan_floats(float &a, float &b, float &c, float &d,
                         std::istringstream &args) {
+  args >> a >> b >> c >> d;
+}
+
+static void scan_ints(int &a, int &b, int &c, int &d,
+                      std::istringstream &args) {
+  args >> a >> b >> c >> d;
+}
+
+static void scan_chars(char &a, char &b, char &c, char &d,
+                       std::istringstream &args) {
   args >> a >> b >> c >> d;
 }
 
@@ -42,15 +42,15 @@ void Application::fill_vector(std::istringstream &args) {
 
   switch (current_type) {
   case VectorType::CHAR:
-    _scan_chars(ca, cb, cc, cd, args);
+    scan_chars(ca, cb, cc, cd, args);
     _data.set_vector(ca, cb, cc, cd);
     break;
   case VectorType::INT:
-    _scan_ints(ia, ib, ic, id, args);
+    scan_ints(ia, ib, ic, id, args);
     _data.set_vector(ia, ib, ic, id);
     break;
   case VectorType::FLOAT:
-    _scan_floats(fa, fb, fc, fd, args);
+    scan_floats(fa, fb, fc, fd, args);
     _data.set_vector(fa, fb, fc, fd);
     break;
   case VectorType::UNDEFINED:
