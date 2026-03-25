@@ -1,5 +1,6 @@
 #include "app.h"
 #include "application_data.h"
+#include "cmd_args.h"
 #include "config.h"
 #include "logger.h"
 #include "server_client.h"
@@ -38,7 +39,7 @@ void cmd_exit(Application &app, std::istringstream & /*args*/) {
 
 void cmd_show(Application &app, std::istringstream & /*args*/) {
   Logger::debug("Команда show");
-  std::cout << app.data();
+  std::cout << app.data() << "\n";
 }
 
 void cmd_set_pseudo(Application &app, std::istringstream &args) {
@@ -126,7 +127,7 @@ void cmd_send_to_server(Application &app, std::istringstream & /*args*/) {
       std::cout << recvArray[i] << (i < 3 ? ", " : "");
     std::cout << "]" << std::endl;
 
-    data.set_vector_from_float(recvArray);
+    data.set_vector(recvArray);
     std::cout << "Вектор обновлён (в исходном типе): ";
     data.print_vector(std::cout);
     std::cout << std::endl;

@@ -10,7 +10,7 @@ class Application;
 
 using CommandHandler = std::function<void(Application &, std::istringstream &)>;
 
-class Application {
+class Application final {
 public:
   explicit Application(const Config &conf);
   Application();
@@ -22,7 +22,6 @@ public:
   const auto &get_commands() const { return _commands; }
 
   void fill_vector(std::istringstream &args);
-  void main_loop();
   int run();
   void stop() { _is_run = false; }
 
@@ -32,6 +31,7 @@ public:
   const Config &get_config() const { return _conf; } // добавлено
 
 private:
+  void main_loop();
   Config _conf;
   ApplicationData _data;
   bool _is_run = false;

@@ -1,7 +1,7 @@
 #pragma once
 
+#include "network_config.h"
 #include "users.h"
-#include <iostream>
 #include <string>
 
 class Config {
@@ -29,20 +29,11 @@ public:
   std::string get_log_file() const;
 
 private:
-  std::string _address = "127.0.0.1";
-  int _port = 5555;
-  UserRole _role = UserRole::USER;
+  NetworkConfig _net_conf;
   int _index = 0;
   std::string _lib = "mylib";
   std::string _log_file = "app.log";
 
-  static bool _is_valid_address(const std::string &address);
-  static bool _is_valid_port(int port);
   static bool _is_valid_index(int index);
   static bool _is_valid_lib(const std::string &lib);
 };
-
-UserRole map_role(const std::string &role);
-void usage(const char *progname);
-Config load_from_params(int argc, char **argv);
-std::ostream &operator<<(std::ostream &os, const Config &conf);

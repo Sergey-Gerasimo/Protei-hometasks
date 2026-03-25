@@ -1,24 +1,10 @@
 #include "app.h"
 #include "application_data.h"
+#include "cmd_args.h"
 #include "utils.h"
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
-
-static void scan_floats(float &a, float &b, float &c, float &d,
-                        std::istringstream &args) {
-  args >> a >> b >> c >> d;
-}
-
-static void scan_ints(int &a, int &b, int &c, int &d,
-                      std::istringstream &args) {
-  args >> a >> b >> c >> d;
-}
-
-static void scan_chars(char &a, char &b, char &c, char &d,
-                       std::istringstream &args) {
-  args >> a >> b >> c >> d;
-}
 
 Application::Application(const Config &conf) : _conf(conf) {}
 
@@ -34,27 +20,22 @@ void Application::add_command(const std::string &name, CommandHandler handler,
 }
 
 void Application::fill_vector(std::istringstream &args) {
-  float fa, fb, fc, fd;
-  char ca, cb, cc, cd;
-  int ia, ib, ic, id;
-
-  VectorType current_type = _data.get_type();
-
-  switch (current_type) {
+  float a, b, c, d;
+  args >> a >> b >> c >> d;
+  switch (_data.get_type()) {
   case VectorType::CHAR:
-    scan_chars(ca, cb, cc, cd, args);
-    _data.set_vector(ca, cb, cc, cd);
+    _data.set_vector(static_cast<char>(a), static_cast<char>(b),
+                     static_cast<char>(c), static_cast<char>(d));
     break;
   case VectorType::INT:
-    scan_ints(ia, ib, ic, id, args);
-    _data.set_vector(ia, ib, ic, id);
+    _data.set_vector(static_cast<int>(a), static_cast<int>(b),
+                     static_cast<int>(c), static_cast<int>(d));
     break;
   case VectorType::FLOAT:
-    scan_floats(fa, fb, fc, fd, args);
-    _data.set_vector(fa, fb, fc, fd);
+    _data.set_vector(a, b, c, d);
     break;
-  case VectorType::UNDEFINED:
-    throw std::logic_error("Ошибка: Нельзя ввести вектор до указания его типа");
+  default:
+    throw std::logic_error("Тип вектора не задан");
   }
 }
 
@@ -84,7 +65,7 @@ void Application::main_loop() {
 }
 
 int Application::run() {
-  std::cout << _conf;
+  std::cout << this->_conf;
   main_loop();
   return 0;
 }

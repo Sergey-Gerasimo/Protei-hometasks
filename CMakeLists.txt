@@ -13,6 +13,8 @@ set(SOURCE_LIST
     src/resource_test.cpp
     src/server_client.cpp
     src/logger.cpp
+    src/cmd_args.cpp
+    src/network_config.cpp
 )
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
