@@ -1,5 +1,4 @@
-#ifndef CONNECTION_TEST_H
-#define CONNECTION_TEST_H
+#pragma once
 
 #include <stdexcept>
 #include <string>
@@ -19,5 +18,3 @@ private:
   int _port;
   bool try_connect() const;
 };
-
-#endif

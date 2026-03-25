@@ -1,5 +1,4 @@
-#ifndef APP_H
-#define APP_H
+#pragma once
 
 #include "application_data.h"
 #include "config.h"
@@ -39,5 +38,3 @@ private:
   std::unordered_map<std::string, std::pair<CommandHandler, std::string>>
       _commands;
 };
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef RESOURCE_TEST_H
-#define RESOURCE_TEST_H
+#pragma once
 
 #include <stdexcept>
 #include <string>
@@ -18,4 +17,3 @@ private:
   std::string _resourceId;
   bool checkResource() const;
 };
-#endif

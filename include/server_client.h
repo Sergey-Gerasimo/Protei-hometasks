@@ -1,5 +1,4 @@
-#ifndef SERVER_CLIENT
-#define SERVER_CLIENT
+#pragma once
 
 #include <array>
 #include <stdexcept>
@@ -35,5 +34,3 @@ private:
   void sendAll(const char *data, size_t size);
   void recvAll(char *data, size_t size);
 };
-
-#endif

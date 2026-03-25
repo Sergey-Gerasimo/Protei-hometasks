@@ -1,5 +1,4 @@
-#ifndef USRERS_H
-#define USRERS_H
+#pragma once
 
 #include <iostream>
 
@@ -21,5 +20,3 @@ inline std::ostream &operator<<(std::ostream &os, UserRole role) {
   }
   return os;
 }
-
-#endif

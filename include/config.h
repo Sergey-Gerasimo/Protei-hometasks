@@ -1,5 +1,4 @@
-#ifndef CONFIG_H
-#define CONFIG_H
+#pragma once
 
 #include "users.h"
 #include <iostream>
@@ -47,5 +46,3 @@ UserRole map_role(const std::string &role);
 void usage(const char *progname);
 Config load_from_params(int argc, char **argv);
 std::ostream &operator<<(std::ostream &os, const Config &conf);
-
-#endif

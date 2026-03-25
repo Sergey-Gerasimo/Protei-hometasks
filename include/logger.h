@@ -1,5 +1,4 @@
-#ifndef LOGGER_H
-#define LOGGER_H
+#pragma once
 
 #include <fstream>
 #include <mutex>
@@ -33,5 +32,3 @@ private:
   static std::string levelToString(LogLevel level);
   static std::string currentTimestamp();
 };
-
-#endif

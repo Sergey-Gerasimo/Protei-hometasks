@@ -1,5 +1,4 @@
-#ifndef SERVER_H
-#define SERVER_H
+#pragma once
 
 #include "logger.h"
 #include <array>
@@ -44,5 +43,3 @@ private:
   static Server *instance_; // для доступа из статического обработчика сигналов
   static void signalHandler(int signum); // обработчик SIGINT/SIGTERM
 };
-
-#endif

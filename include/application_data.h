@@ -1,5 +1,3 @@
-#ifndef APPLICATION_DATA_H
-#define APPLICATION_DATA_H
 #pragma once
 
 #include <array>
@@ -48,5 +46,3 @@ inline const std::unordered_map<std::string, VectorType> TYPE_MAP = {
     {"CHAR", VectorType::CHAR},
     {"INT", VectorType::INT},
     {"FLOAT", VectorType::FLOAT}};
-
-#endif
