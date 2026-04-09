@@ -1,45 +1,8 @@
 cmake_minimum_required(VERSION 3.10)
 
-set(PROJECT_NAME ProteyTask)
+set(PROJECT_NAME LteSimulation)
 set(PROJECT_VERSION 1.0.0)
-set(TARGET protey_task)
-set(SOURCE_LIST
-    src/main.cpp
-    src/app.cpp
-    src/config.cpp
-    src/utils.cpp
-    src/application_data.cpp
-    src/connection_test.cpp
-    src/resource_test.cpp
-    src/server_client.cpp
-    src/logger.cpp
-    src/cmd_args.cpp
-    src/server_config.cpp
-    src/network_config.cpp
-)
 
-set(SERVER_SOURCE
-    src/server.cpp
-    src/logger.cpp
-    src/server_main.cpp
-    src/network_config.cpp
-    src/server_config.cpp
-    src/cmd_args.cpp
-    src/config.cpp
-    src/utils.cpp
-    src/app.cpp
-    src/config.cpp
-    src/utils.cpp
-    src/application_data.cpp
-    src/connection_test.cpp
-    src/resource_test.cpp
-    src/server_client.cpp
-    src/logger.cpp
-    src/cmd_args.cpp
-    src/server_config.cpp
-    src/network_config.cpp
-    src/thread_pool.cpp
-)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -54,23 +17,56 @@ endif()
 project(${PROJECT_NAME} VERSION ${PROJECT_VERSION})
 enable_testing()
 
+# Внешняя зависимость: JSON for Modern C++
 include(FetchContent)
+FetchContent_Declare(
+  json
+  URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(json)
+
+# Google Test для модульных тестов
 FetchContent_Declare(
   googletest
   URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 FetchContent_MakeAvailable(googletest)
-set(LIB_SOURCES ${SOURCE_LIST})
-list(REMOVE_ITEM LIB_SOURCES "src/main.cpp")
 
-add_library(app_lib STATIC ${LIB_SOURCES})
-target_include_directories(app_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# Общая библиотека (ядро функциональности)
+set(COMMON_SOURCES
+    src/logger.cpp
+    src/thread_pool.cpp
+    src/utils.cpp
+    src/network_config.cpp
+    src/config.cpp
+    src/application_data.cpp
+    src/lte_client.cpp
+    src/cmd_args.cpp
+)
 
-add_executable(${TARGET} src/main.cpp)
-target_link_libraries(${TARGET} PRIVATE app_lib)
+add_library(common_lib STATIC ${COMMON_SOURCES})
+target_include_directories(common_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(common_lib PUBLIC pthread nlohmann_json::nlohmann_json)
 
+# Клиент UE
+add_executable(ue
+    src/ue_main.cpp
+    src/ue_commands.cpp
+    src/app.cpp
+)
+target_link_libraries(ue PRIVATE common_lib)
+
+# Сервер LTE
+add_executable(lte_server
+    src/lte_server_main.cpp
+    src/lte_server.cpp
+    src/mme.cpp
+    src/enb.cpp
+    src/hlr_vlr.cpp
+)
+target_link_libraries(lte_server PRIVATE common_lib)
+
+# Тесты (по желанию)
 add_subdirectory(tests)
-
-add_executable(server ${SERVER_SOURCE})
-target_include_directories(server PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

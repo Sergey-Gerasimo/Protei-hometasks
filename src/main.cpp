@@ -1,22 +1,13 @@
 #include "app.h"
-#include "application_data.h"
 #include "cmd_args.h"
 #include "config.h"
 #include "logger.h"
 #include "server_client.h"
-#include "utils.h"
 #include <array>
 #include <getopt.h>
 #include <iostream>
 #include <sstream>
 #include <string>
-
-// Программа принимает следующие параметры при запуске:
-// - IP-адрес (указывается после фалага -a. Например -a 127.0.1.0)
-// - Порт (указывается после флага -p. Например -p 8000)
-// - Роль (указывается после флага -r. Например -r client)
-// - Индекс (указывается после флага -i. Например -i 0)
-// - Билиблиотека (указывается после флага -L. Например -L MyLib)
 
 void cmd_help(Application &app, std::istringstream & /*args*/) {
   Logger::info("Команда help");
@@ -185,6 +176,6 @@ int main(int argc, char *argv[]) {
 
   int result = app.run();
 
-  Logger::shutdown(); // закрываем файл лога, если он был открыт
+  Logger::shutdown();
   return result;
 }

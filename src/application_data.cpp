@@ -1,36 +1,10 @@
 #include "application_data.h"
-#include <iomanip>
-#include <string>
+#include "lte_client.h"
 
-void ApplicationData::set_pseudo(const std::string &pseudo) {
-  _pseudo = pseudo;
+void ApplicationData::set_lte_client(std::shared_ptr<LteClient> client) {
+  _lte_client = client;
 }
 
-std::string ApplicationData::get_pseudo() const { return _pseudo; }
-
-void ApplicationData::set_type(VectorType type) { _type = type; }
-
-VectorType ApplicationData::get_type() const { return _type; }
-
-void ApplicationData::print_vector(std::ostream &os) const {
-  switch (_type) {
-  case VectorType::CHAR:
-    for (float v : _vector) {
-      os << static_cast<char>(v) << ' ';
-    }
-    break;
-  case VectorType::INT:
-    for (float v : _vector) {
-      os << static_cast<int>(v) << ' ';
-    }
-    break;
-  case VectorType::FLOAT:
-    os << std::fixed << std::setprecision(2);
-    for (float v : _vector) {
-      os << v << ' ';
-    }
-    break;
-  default:
-    os << "undefined";
-  }
+std::shared_ptr<LteClient> ApplicationData::get_lte_client() const {
+  return _lte_client;
 }

@@ -21,14 +21,13 @@ public:
                    const std::string &description = "");
   const auto &get_commands() const { return _commands; }
 
-  void fill_vector(std::istringstream &args);
   int run();
   void stop() { _is_run = false; }
 
   ApplicationData &data() { return _data; }
   const ApplicationData &data() const { return _data; }
 
-  const Config &get_config() const { return _conf; } // добавлено
+  const Config &get_config() const { return _conf; }
 
 private:
   void main_loop();

@@ -1,4 +1,4 @@
-.PHONY: build run clean test rebuild cppcheck asan configure app server all
+.PHONY: build run clean test rebuild cppcheck asan configure ue lte_server all
 
 .DEFAULT_GOAL := build
 
@@ -8,8 +8,8 @@ configure:
 
 build: all
 
-run: build
-	./build/protey_task
+run: ue
+	./build/ue
 
 test: build
 	cd build && ctest --output-on-failure
@@ -28,10 +28,10 @@ asan: clean
 	cd build && ctest --output-on-failure
 
 # Новые цели
-app: configure
-	cd build && cmake --build . --target protey_task
+ue: configure
+	cd build && cmake --build . --target ue
 
-server: configure
-	cd build && cmake --build . --target server
+lte_server: configure
+	cd build && cmake --build . --target lte_server
 
-all: app server
+all: ue lte_server

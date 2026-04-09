@@ -1,6 +1,7 @@
 #pragma once
 
 #include <iostream>
+#include <unordered_map>
 
 enum class UserRole { USER = 0, ADMIN = 1 };
 
