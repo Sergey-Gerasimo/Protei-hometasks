@@ -33,7 +33,8 @@ private:
   HLR_VLR &hlr_;
   std::unordered_map<int, std::chrono::steady_clock::time_point>
       ue_last_activity_;
-  std::unordered_map<int, std::vector<SmsEntry>> pending_sms_; // key = dst_tmsi
+  std::unordered_map<int, std::vector<SmsEntry>>
+      pending_sms_; // ключ = dst_tmsi, может быть -1
   std::mutex mtx_;
   std::atomic<bool> running_;
   std::thread timer_thread_;

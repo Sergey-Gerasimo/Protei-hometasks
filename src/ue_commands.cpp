@@ -1,6 +1,7 @@
 #include "ue_commands.h"
 #include "application_data.h"
 #include "logger.h"
+#include "lte_client.h"
 #include <atomic>
 #include <chrono>
 #include <iostream>
